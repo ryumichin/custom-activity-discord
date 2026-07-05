@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Discord RPC Config</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #1a1a2e; color: #eee; padding: 20px; }
+.container { max-width: 900px; margin: 0 auto; }
+h1 { text-align: center; color: #5865F2; margin-bottom: 5px; }
+.subtitle { text-align: center; color: #888; margin-bottom: 30px; font-size: 14px; }
+.card { background: #16213e; border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 1px solid #0f3460; }
+.card h2 { color: #5865F2; margin-bottom: 15px; font-size: 18px; border-bottom: 1px solid #0f3460; padding-bottom: 10px; }
+.card h3 { color: #e94560; margin: 15px 0 10px; font-size: 15px; }
+.form-group { margin-bottom: 12px; }
+.form-group label { display: block; margin-bottom: 4px; font-size: 13px; color: #aaa; }
+.form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 12px; background: #0f3460; border: 1px solid #1a3a6b; border-radius: 8px; color: #fff; font-size: 14px; transition: border 0.2s; }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #5865F2; }
+.form-group textarea { resize: vertical; min-height: 60px; font-family: monospace; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; transition: all 0.2s; }
+.btn-primary { background: #5865F2; color: #fff; }
+.btn-primary:hover { background: #4752c4; }
+.btn-success { background: #3ba55c; color: #fff; }
+.btn-success:hover { background: #2d8a4a; }
+.btn-danger { background: #ed4245; color: #fff; }
+.btn-danger:hover { background: #c03537; }
+.btn-warning { background: #faa81a; color: #000; }
+.btn-warning:hover { background: #d48f14; }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 15px; }
+.toast { position: fixed; top: 20px; right: 20px; padding: 15px 25px; border-radius: 8px; color: #fff; font-weight: 600; z-index: 9999; display: none; animation: slideIn 0.3s; }
+.toast.success { background: #3ba55c; }
+.toast.error { background: #ed4245; }
+.toast.info { background: #5865F2; }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.button-item { display: flex; gap: 8px; align-items: center; background: #0f3460; padding: 8px 12px; border-radius: 8px; margin-bottom: 8px; }
+.button-item input { flex: 1; padding: 6px 10px; background: #1a3a6b; border: 1px solid #2a4a7b; border-radius: 6px; color: #fff; font-size: 13px; }
+.button-item .btn { flex-shrink: 0; }
+.status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-left: 10px; }
+.status-badge.online { background: #3ba55c; color: #fff; }
+.status-badge.offline { background: #ed4245; color: #fff; }
+.header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.header-bar .status-info { font-size: 13px; color: #888; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header-bar">
+    <div>
+      <h1>🎮 Discord RPC Config</h1>
+      <p class="subtitle" style="text-align:left;margin:0;">Setting Rich Presence tanpa edit file config</p>
+    </div>
+    <div class="status-info">
+      Status: <span id="botStatus" class="status-badge offline">Unknown</span>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- TOKEN -->
+  <div class="card">
+    <h2>🔑 Token Discord</h2>
+    <div class="form-group">
+      <label>Token</label>
+      <input type="password" id="token" placeholder="Masukkan token Discord">
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="updateToken()">Update Token</button>
+    </div>
+  </div>
+
+  <!-- RICH PRESENCE -->
+  <div class="card">
+    <h2>🎯 Rich Presence</h2>
+    <div class="form-group">
+      <label>Application ID</label>
+      <input type="text" id="applicationId" placeholder="Application ID">
+    </div>
+    <div class="form-group">
+      <label>Start Time (menit sebelumnya)</label>
+      <input type="number" id="startTimeMinutesBefore" placeholder="52">
+    </div>
+
+    <h3>🖼 Images</h3>
+    <div class="form-group">
+      <label>Large Image URL</label>
+      <input type="text" id="largeImage" placeholder="https://example.com/image.gif">
+    </div>
+    <div class="form-group">
+      <label>Large Text</label>
+      <input type="text" id="largeText" placeholder="@me">
+    </div>
+    <div class="form-group">
+      <label>Small Image URL</label>
+      <input type="text" id="smallImage" placeholder="https://example.com/image.gif">
+    </div>
+    <div class="form-group">
+      <label>Small Text</label>
+      <input type="text" id="smallText" placeholder="@me">
+    </div>
+
+    <h3>📋 Status</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Type</label>
+        <select id="statusType">
+          <option value="PLAYING">PLAYING</option>
+          <option value="WATCHING">WATCHING</option>
+          <option value="LISTENING">LISTENING</option>
+          <option value="STREAMING">STREAMING</option>
+          <option value="COMPETING">COMPETING</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Platform</label>
+        <select id="platform">
+          <option value="desktop">Desktop</option>
+          <option value="mobile">Mobile</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>URL (untuk STREAMING)</label>
+      <input type="text" id="statusUrl" placeholder="https://www.twitch.tv/...">
+    </div>
+    <div class="form-group">
+      <label>State</label>
+      <input type="text" id="statusState" placeholder="text state">
+    </div>
+    <div class="form-group">
+      <label>Name (Title)</label>
+      <input type="text" id="statusName" placeholder="Ini title">
+    </div>
+    <div class="form-group">
+      <label>Details</label>
+      <input type="text" id="statusDetails" placeholder="text details">
+    </div>
+
+    <h3>👥 Party</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Max</label>
+        <input type="number" id="partyMax" placeholder="777">
+      </div>
+      <div class="form-group">
+        <label>Current</label>
+        <input type="number" id="partyCurrent" placeholder="444">
+      </div>
+    </div>
+
+    <h3>🔘 Buttons</h3>
+    <div id="buttonsContainer"></div>
+    <button class="btn btn-success btn-sm" onclick="addButton()">+ Tambah Button</button>
+
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="updateRichPresence()">Simpan Rich Presence</button>
+    </div>
+  </div>
+
+  <!-- CUSTOM STATUS -->
+  <div class="card">
+    <h2>💬 Custom Status</h2>
+    <div class="form-group">
+      <label>Emoji</label>
+      <input type="text" id="customEmoji" placeholder="💬">
+    </div>
+    <div class="form-group">
+      <label>State</label>
+      <input type="text" id="customState" placeholder="tes">
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="updateCustomStatus()">Simpan Custom Status</button>
+    </div>
+  </div>
+
+  <!-- SPOTIFY -->
+  <div class="card">
+    <h2>🎵 Spotify Status</h2>
+    <div class="form-group">
+      <label>Large Image (Album Icon)</label>
+      <input type="text" id="spotifyLargeImage" placeholder="spotify:ab67706c...">
+    </div>
+    <div class="form-group">
+      <label>Small Image (Artist Icon)</label>
+      <input type="text" id="spotifySmallImage" placeholder="spotify:ab67706c...">
+    </div>
+    <div class="form-group">
+      <label>Album Name</label>
+      <input type="text" id="spotifyAlbumName" placeholder="[ MBG ]">
+    </div>
+    <div class="form-group">
+      <label>Artist Name</label>
+      <input type="text" id="spotifyArtistName" placeholder="Mas Bahlil Ganteng">
+    </div>
+    <div class="form-group">
+      <label>Song Name</label>
+      <input type="text" id="spotifySongName" placeholder="[ MBG ] by Bahlil">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Song ID</label>
+        <input type="text" id="spotifySongId" placeholder="0vmFuEhyHR8SbOhDFq021Y">
+      </div>
+      <div class="form-group">
+        <label>Album ID</label>
+        <input type="text" id="spotifyAlbumId" placeholder="2hhqyUa6E5IUZnjBW266Sr">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Artist IDs</label>
+      <input type="text" id="spotifyArtistIds" placeholder="0ivrHNM8urVaCkgRX8rtKH">
+    </div>
+    <div class="form-group">
+      <label>Duration (detik)</label>
+      <input type="number" id="spotifyDuration" placeholder="202">
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="updateSpotify()">Simpan Spotify</button>
+    </div>
+  </div>
+
+  <!-- ACTION BUTTONS -->
+  <div class="card" style="text-align:center;">
+    <h2>⚡ Actions</h2>
+    <div class="btn-group" style="justify-content:center;">
+      <button class="btn btn-success" onclick="loadConfig()">🔄 Load Config</button>
+      <button class="btn btn-warning" onclick="restartBot()">♻ Restart Bot</button>
+      <button class="btn btn-primary" onclick="saveAll()">💾 Save All & Restart</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '';
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type;
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 3000);
+}
+
+async function api(method, path, data = null) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (data) opts.body = JSON.stringify(data);
+  const res = await fetch(API + path, opts);
+  return res.json();
+}
+
+// ==================== LOAD CONFIG ====================
+
+async function loadConfig() {
+  try {
+    const r = await api('GET', '/api/config/raw');
+    if (!r.success) { showToast('Gagal load config', 'error'); return; }
+    const c = r.data;
+
+    // Token
+    document.getElementById('token').value = c.token || '';
+
+    // Rich Presence
+    document.getElementById('applicationId').value = c.richPresence?.applicationId || '';
+    document.getElementById('startTimeMinutesBefore').value = c.richPresence?.startTimeMinutesBefore || '';
+    document.getElementById('largeImage').value = c.richPresence?.images?.largeImage || '';
+    document.getElementById('largeText').value = c.richPresence?.images?.largeText || '';
+    document.getElementById('smallImage').value = c.richPresence?.images?.smallImage || '';
+    document.getElementById('smallText').value = c.richPresence?.images?.smallText || '';
+    document.getElementById('statusType').value = c.richPresence?.status?.type || 'PLAYING';
+    document.getElementById('platform').value = c.richPresence?.status?.platform || 'desktop';
+    document.getElementById('statusUrl').value = c.richPresence?.status?.url || '';
+    document.getElementById('statusState').value = c.richPresence?.status?.state || '';
+    document.getElementById('statusName').value = c.richPresence?.status?.name || '';
+    document.getElementById('statusDetails').value = c.richPresence?.status?.details || '';
+    document.getElementById('partyMax').value = c.richPresence?.party?.max || '';
+    document.getElementById('partyCurrent').value = c.richPresence?.party?.current || '';
+
+    // Buttons
+    renderButtons(c.richPresence?.buttons || []);
+
+    // Custom Status
+    document.getElementById('customEmoji').value = c.customStatus?.emoji || '';
+    document.getElementById('customState').value = c.customStatus?.state || '';
+
+    // Spotify
+    document.getElementById('spotifyLargeImage').value = c.spotify?.largeImage || '';
+    document.getElementById('spotifySmallImage').value = c.spotify?.smallImage || '';
+    document.getElementById('spotifyAlbumName').value = c.spotify?.albumName || '';
+    document.getElementById('spotifyArtistName').value = c.spotify?.artistName || '';
+    document.getElementById('spotifySongName').value = c.spotify?.songName || '';
+    document.getElementById('spotifySongId').value = c.spotify?.songId || '';
+    document.getElementById('spotifyAlbumId').value = c.spotify?.albumId || '';
+    document.getElementById('spotifyArtistIds').value = c.spotify?.artistIds || '';
+    document.getElementById('spotifyDuration').value = c.spotify?.durationSeconds || '';
+
+    showToast('Config loaded!', 'success');
+  } catch (e) {
+    showToast('Error: ' + e.message, 'error');
+  }
+}
+
+// ==================== BUTTONS ====================
+
+let buttonsData = [];
+
+function renderButtons(buttons) {
+  buttonsData = buttons.map(b => ({ ...b }));
+  const container = document.getElementById('buttonsContainer');
+  container.innerHTML = '';
+  buttonsData.forEach((btn, i) => {
+    const div = document.createElement('div');
+    div.className = 'button-item';
+    div.innerHTML = `
+      <input type="text" value="${escapeHtml(btn.label)}" placeholder="Label" onchange="updateButtonLabel(${i}, this.value)">
+      <input type="text" value="${escapeHtml(btn.url)}" placeholder="URL" onchange="updateButtonUrl(${i}, this.value)">
+      <button class="btn btn-danger btn-sm" onclick="removeButton(${i})">✕</button>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"');
+}
+
+function updateButtonLabel(idx, val) { buttonsData[idx].label = val; }
+function updateButtonUrl(idx, val) { buttonsData[idx].url = val; }
+
+function addButton() {
+  buttonsData.push({ label: 'button baru', url: 'https://' });
+  renderButtons(buttonsData);
+}
+
+function removeButton(idx) {
+  buttonsData.splice(idx, 1);
+  renderButtons(buttonsData);
+}
+
+// ==================== UPDATE FUNCTIONS ====================
+
+async function updateToken() {
+  const token = document.getElementById('token').value;
+  if (!token) { showToast('Token kosong', 'error'); return; }
+  const r = await api('PUT', '/api/token', { token });
+  if (r.success) showToast('Token updated!', 'success');
+  else showToast(r.error, 'error');
+}
+
+async function updateRichPresence() {
+  const data = {
+    applicationId: document.getElementById('applicationId').value,
+    startTimeMinutesBefore: parseInt(document.getElementById('startTimeMinutesBefore').value) || 0,
+    images: {
+      largeImage: document.getElementById('largeImage').value,
+      largeText: document.getElementById('largeText').value,
+      smallImage: document.getElementById('smallImage').value,
+      smallText: document.getElementById('smallText').value,
+    },
+    status: {
+      type: document.getElementById('statusType').value,
+      platform: document.getElementById('platform').value,
+      url: document.getElementById('statusUrl').value,
+      state: document.getElementById('statusState').value,
+      name: document.getElementById('statusName').value,
+      details: document.getElementById('statusDetails').value,
+    },
+    party: {
+      max: parseInt(document.getElementById('partyMax').value) || 0,
+      current: parseInt(document.getElementById('partyCurrent').value) || 0,
+    },
+    buttons: buttonsData,
+  };
+  const r = await api('PUT', '/api/richPresence', data);
+  if (r.success) showToast('Rich Presence updated!', 'success');
+  else showToast(r.error, 'error');
+}
+
+async function updateCustomStatus() {
+  const data = {
+    emoji: document.getElementById('customEmoji').value,
+    state: document.getElementById('customState').value,
+  };
+  const r = await api('PUT', '/api/customStatus', data);
+  if (r.success) showToast('Custom Status updated!', 'success');
+  else showToast(r.error, 'error');
+}
+
+async function updateSpotify() {
+  const data = {
+    largeImage: document.getElementById('spotifyLargeImage').value,
+    smallImage: document.getElementById('spotifySmallImage').value,
+    albumName: document.getElementById('spotifyAlbumName').value,
+    artistName: document.getElementById('spotifyArtistName').value,
+    songName: document.getElementById('spotifySongName').value,
+    songId: document.getElementById('spotifySongId').value,
+    albumId: document.getElementById('spotifyAlbumId').value,
+    artistIds: document.getElementById('spotifyArtistIds').value,
+    durationSeconds: parseInt(document.getElementById('spotifyDuration').value) || 0,
+  };
+  const r = await api('PUT', '/api/spotify', data);
+  if (r.success) showToast('Spotify updated!', 'success');
+  else showToast(r.error, 'error');
+}
+
+async function restartBot() {
+  const r = await api('POST', '/api/restart');
+  if (r.success) {
+    showToast('Bot restarting...', 'info');
+    setTimeout(checkStatus, 2000);
+  } else showToast(r.error, 'error');
+}
+
+async function saveAll() {
+  await updateToken();
+  await updateRichPresence();
+  await updateCustomStatus();
+  await updateSpotify();
+  showToast('All saved! Restarting bot...', 'info');
+  await api('POST', '/api/restart');
+  setTimeout(checkStatus, 2000);
+}
+
+async function checkStatus() {
+  try {
+    const r = await api('GET', '/api/config');
+    if (r.success) {
+      document.getElementById('botStatus').textContent = 'Online';
+      document.getElementById('botStatus').className = 'status-badge online';
+    }
+  } catch (e) {
+    document.getElementById('botStatus').textContent = 'Offline';
+    document.getElementById('botStatus').className = 'status-badge offline';
+  }
+}
+
+// Load config on page load
+window.onload = () => {
+  loadConfig();
+  checkStatus();
+  setInterval(checkStatus, 10000);
+};
+</script>
+</body>
+</html>
